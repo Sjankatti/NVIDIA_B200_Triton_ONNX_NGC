@@ -1,0 +1,7 @@
+data/
+artifacts/*
+!artifacts/.keep
+model_repository/*/1/*
+!model_repository/*/1/.keep
+__pycache__/
+*.pyc

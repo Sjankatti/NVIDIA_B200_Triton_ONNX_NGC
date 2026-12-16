@@ -1,0 +1,8 @@
+name: "cifar_trt"
+platform: "tensorrt_plan"
+max_batch_size: 256
+input [ { name: "input", data_type: TYPE_FP32, dims: [ 3, 32, 32 ] } ]
+output [ { name: "logits", data_type: TYPE_FP32, dims: [ 10 ] } ]
+dynamic_batching { preferred_batch_size: [ 64, 128 ] max_queue_delay_microseconds: 100 }
+instance_group [ { kind: KIND_GPU, count: 2 } ]
+optimization { cuda { graphs: true } }
