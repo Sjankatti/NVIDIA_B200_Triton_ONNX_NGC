@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B200 Lab admin</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6ecee);--mut:light-dark(#5b6670,#97a6ae);--rule:light-dark(#dde2e5,#23323a);--tl:light-dark(#0b5d63,#4fb8bf)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--tl);color:#fff;padding:20px max(4vw,16px)}h1{margin:0;font:400 34px/1.1 Georgia,serif}
+main{padding:16px max(4vw,16px) 40px;max-width:1300px;margin:auto}
+button,input{font:inherit;min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 12px;background:var(--bg);color:inherit}
+.pri{background:var(--tl);color:#fff;border-color:var(--tl);font-weight:600}
+.figs{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0}.figs div{border-top:2px solid var(--tl);padding-top:4px}.figs span{display:block;font-size:13px;color:var(--mut)}.figs b{font-size:28px;font-weight:500}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.muted{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>B200 Lab · visitors and fine-tuning jobs</h1></header>
+<main>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tok" type="password" placeholder="Admin token" aria-label="Admin token"><button class="pri" id="go">Show</button><button id="csv">Download CSV</button></div>
+<p class="muted" id="msg"></p>
+<div class="figs"><div><span>Registered visitors</span><b id="fu">–</b></div><div><span>Images identified</span><b id="fi">–</b></div><div><span>Fine-tuned models</span><b id="fm">–</b></div></div>
+<h2>Visitors</h2><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>ID</th><th>Purpose</th><th>Registered</th><th>Images</th><th>Last result</th><th>Models</th></tr></thead><tbody id="u"></tbody></table></div>
+<h2>Fine-tuning jobs</h2><div class="scroll"><table><thead><tr><th>Job</th><th>User</th><th>Classes</th><th>Status</th><th>Progress</th></tr></thead><tbody id="j"></tbody></table></div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t=()=>$('#tok').value;
+async function get(p){const r=await fetch(p,{headers:{'X-Admin-Token':t()}});if(!r.ok)throw new Error(r.status==403?'Wrong admin token.':'Request failed');return r}
+async function load(){try{const U=await (await get('/api/admin/users')).json(),J=await (await get('/api/admin/jobs')).json();$('#msg').textContent='';
+ $('#fu').textContent=U.length;$('#fi').textContent=U.reduce((a,x)=>a+x.images,0);$('#fm').textContent=J.filter(x=>x.status==='ready').length;
+ $('#u').innerHTML=U.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${esc(x.dept)}</td><td>${esc(x.role)}</td><td>${esc(x.rid)}</td><td>${esc(x.why)}</td><td>${new Date(x.created*1000).toLocaleString()}</td><td>${x.images}</td><td>${esc(x.last)}</td><td>${x.models}</td></tr>`).join('')||'<tr><td colspan="10">No visitors yet.</td></tr>';
+ $('#j').innerHTML=J.map(x=>`<tr><td>#${x.id}</td><td>${esc(x.name)}</td><td>${esc(JSON.parse(x.classes).join(', '))}</td><td>${esc(x.status)}</td><td>${esc(x.progress)}${x.error?'<br>'+esc(x.error):''}</td></tr>`).join('')||'<tr><td colspan="5">No jobs yet.</td></tr>';
+ setTimeout(load,15000)}catch(e){$('#msg').textContent=e.message}}
+$('#go').onclick=load;
+$('#csv').onclick=async()=>{try{const b=await (await get('/api/admin/users.csv')).blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='b200_lab_users.csv';a.click()}catch(e){$('#msg').textContent=e.message}};
+}
+</script>
+</body>
+</html>

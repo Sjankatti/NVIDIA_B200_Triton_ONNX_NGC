@@ -45,3 +45,7 @@ run_all.sh          runs steps 1-5 in order
 - Swap in your own model: change `model.py`, the shapes in `build_trt.sh`, and the dims in both `config.pbtxt` files.
 - Run `model-analyzer` to find the best instance count and batch size per model.
 - Use `--gpus all` with `instance_group { count: 1 gpus: [0,1,...] }` to spread one model over several B200 GPUs.
+
+## Inference and fine-tuning lab (web service)
+
+`service/` turns the B200 into a shared lab that anyone on the network can use from a browser or phone. Visitors register, upload photos for recognition by a model served by Triton on a B200 GPU, and fine-tune their own model on the B200 from a few photos per class. An admin page lists visitors and jobs. See [service/README.md](service/README.md); start it with `cd service && ./start.sh`.

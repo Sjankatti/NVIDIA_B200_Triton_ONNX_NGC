@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B200 Inference and Fine-tuning Lab</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6ecee);--mut:light-dark(#5b6670,#97a6ae);--rule:light-dark(#dde2e5,#23323a);--tl:light-dark(#0b5d63,#4fb8bf);--tint:light-dark(#e3f0f1,#123033);--alt:light-dark(#a85d12,#e3a15a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--tl);color:#fff;padding:24px max(4vw,16px)}header h1{margin:0;font:400 clamp(28px,4vw,44px)/1.1 Georgia,serif}header p{margin:8px 0 0;color:#d4eaec}
+main{max-width:1100px;margin:auto;padding:20px max(4vw,16px) 48px}
+section{border:1px solid var(--rule);border-radius:12px;padding:16px;margin-top:18px}
+h2{font:400 26px/1.2 Georgia,serif;margin:0 0 8px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);cursor:pointer}
+.pri{background:var(--tl);color:#fff;border-color:var(--tl);font-weight:600}
+input,select{min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;font-size:16px;background:var(--bg);width:100%}
+label{display:block;font-size:14px;color:var(--mut);margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.row>*{width:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px}@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+img.pv{width:100%;max-height:320px;object-fit:contain;border-radius:8px;border:1px solid var(--rule)}
+.top1{font:400 30px/1.15 Georgia,serif;color:var(--tl);margin:4px 0}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--tl)}.bar span:last-child{text-align:right}
+.muted{color:var(--mut);font-size:14px}.err{color:var(--alt)}
+.badge{display:inline-block;background:var(--tint);border:1px solid var(--tl);color:var(--tl);border-radius:20px;padding:2px 12px;font-size:14px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--rule)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>B200 Inference and Fine-tuning Lab</h1><p>Upload a photo and a model running on an NVIDIA DGX B200 identifies it. Then teach it your own classes and fine-tune it on the B200's GPU.</p><p id="gpu" style="font-size:14px"></p></header>
+<main>
+
+<section id="reg" hidden>
+<h2>Register to use the lab</h2>
+<form id="regf">
+<label for="rn">Full name</label><input id="rn" required>
+<label for="re">Email</label><input id="re" type="email" required>
+<label for="rd">Department and institution</label><input id="rd" required>
+<label for="rr">Role</label><select id="rr"><option>Student</option><option>Faculty</option><option>Researcher</option><option>Industry</option><option>Other</option></select>
+<label for="ri">Roll number or employee ID (optional)</label><input id="ri">
+<label for="rw">Why are you trying it? (optional)</label><input id="rw">
+<label style="display:flex;gap:10px;color:var(--ink)"><input type="checkbox" id="rc" style="width:20px;min-height:20px"> I agree that these details, the labels the model returns and the images I upload for fine-tuning are stored on DSU's server for this lab.</label>
+<p class="err" id="regerr"></p>
+<button class="pri" type="submit">Register</button>
+</form>
+</section>
+
+<div id="app" hidden>
+<p class="muted" id="hello"></p>
+
+<section>
+<h2>Identify an image</h2>
+<div class="row"><input type="file" id="file" accept="image/*" style="max-width:320px"><select id="model" style="max-width:460px"></select></div>
+<div class="grid"><div><img id="pv" class="pv" alt="Your image" hidden></div>
+<div id="out"><p class="muted">Choose a photo to send it to Triton on the B200.</p></div></div>
+</section>
+
+<section>
+<h2>Fine-tune on the B200</h2>
+<p class="muted">Create two or more classes, upload at least 5 photos to each, then start fine-tuning. A ResNet-50 is retrained on a B200 GPU and loaded into Triton; it then appears in the model list above.</p>
+<div class="row"><input id="cname" placeholder="New class name, e.g. Lab oscilloscope" maxlength="40" style="max-width:300px"><input type="file" id="cfiles" accept="image/*" multiple style="max-width:300px"><button id="cadd">Upload to class</button></div>
+<table><thead><tr><th>Class</th><th>Photos</th><th></th></tr></thead><tbody id="classes"></tbody></table>
+<div class="row"><label for="ep" style="margin:0">Epochs</label><input type="number" id="ep" value="8" min="2" max="40" style="max-width:90px"><button class="pri" id="ft">Start fine-tuning on B200</button><span id="ftmsg" class="muted"></span></div>
+<table><thead><tr><th>Job</th><th>Classes</th><th>Status</th><th>Result</th></tr></thead><tbody id="jobs"></tbody></table>
+</section>
+</div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token='';try{token=localStorage.getItem('b200lab.token')||''}catch(e){}
+async function api(path,opt={}){opt.headers={...(opt.headers||{}),'X-User-Token':token};const r=await fetch(path,opt);
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail?(typeof j.detail==='string'?j.detail:'Check the form fields.'):'Request failed ('+r.status+')');return j}
+async function gpu(){try{const g=(await (await fetch('/api/gpu')).json()).gpus;$('#gpu').textContent=g.length?`Running on ${g.length} × ${g[0].name}`:''}catch(e){}}
+async function start(){if(!token){$('#reg').hidden=false;return}
+ try{const m=await api('/api/me');$('#hello').textContent=`Signed in as ${m.name} (${m.email}) · ${m.images} image${m.images==1?'':'s'} identified`;$('#app').hidden=false;$('#reg').hidden=true;loadModels();loadClasses();loadJobs()}
+ catch(e){token='';$('#reg').hidden=false}}
+$('#regf').onsubmit=async e=>{e.preventDefault();if(!$('#rc').checked){$('#regerr').textContent='Please tick the consent box.';return}
+ try{const r=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#rn').value,email:$('#re').value,dept:$('#rd').value,role:$('#rr').value,rid:$('#ri').value,why:$('#rw').value,consent:true})});
+  token=r.token;try{localStorage.setItem('b200lab.token',token)}catch(x){}start()}catch(x){$('#regerr').textContent=x.message}};
+async function loadModels(){const m=await api('/api/models'),s=$('#model'),cur=s.value;s.innerHTML=m.map(x=>`<option value="${esc(x.name)}">${esc(x.title)}</option>`).join('');if(cur&&m.some(x=>x.name===cur))s.value=cur}
+async function identify(){const f=$('#file').files[0];if(!f)return;$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false;$('#out').innerHTML='<p class="muted">Sending to Triton …</p>';
+ const fd=new FormData();fd.append('file',f);fd.append('model',$('#model').value);
+ try{const r=await api('/api/infer',{method:'POST',body:fd});
+  $('#out').innerHTML=`<span class="badge">${esc(r.served_by)}</span><div class="top1">${esc(r.top5[0].label)} · ${(r.top5[0].p*100).toFixed(1)}%</div>`+r.top5.map(t=>`<div class="bar"><span>${esc(t.label)}</span><span><i style="width:${t.p*100}%"></i></span><span>${(t.p*100).toFixed(1)}%</span></div>`).join('')+`<p class="muted">Triton round trip ${r.ms} ms · model ${esc(r.model)}</p>`;start()}
+ catch(e){$('#out').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
+$('#file').onchange=identify;$('#model').onchange=identify;
+async function loadClasses(){const c=await api('/api/datasets');$('#classes').innerHTML=c.length?c.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.count}${x.count<5?' <span class="err">(need 5)</span>':''}</td><td><button data-del="${esc(x.name)}">Delete</button></td></tr>`).join(''):'<tr><td colspan="3" class="muted">No classes yet.</td></tr>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await api('/api/datasets/'+encodeURIComponent(b.dataset.del),{method:'DELETE'});loadClasses()})}
+$('#cadd').onclick=async()=>{const n=$('#cname').value.trim(),fs=[...$('#cfiles').files];if(!n||!fs.length){$('#ftmsg').textContent='Enter a class name and choose photos.';return}
+ const fd=new FormData();fs.forEach(f=>fd.append('files',f));$('#ftmsg').textContent='Uploading …';
+ try{const r=await api('/api/datasets/'+encodeURIComponent(n),{method:'POST',body:fd});$('#ftmsg').textContent=`Added ${r.added} photos to “${r.class}”.`;$('#cfiles').value='';loadClasses()}catch(e){$('#ftmsg').textContent=e.message}};
+$('#ft').onclick=async()=>{try{const r=await api('/api/finetune',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({epochs:+$('#ep').value})});$('#ftmsg').textContent=`Job ${r.job} queued (${r.queue_position} ahead of you).`;loadJobs()}catch(e){$('#ftmsg').textContent=e.message}};
+async function loadJobs(){const j=await api('/api/jobs');$('#jobs').innerHTML=j.length?j.map(x=>`<tr><td>#${x.id}</td><td>${esc(x.classes.join(', '))}</td><td>${esc(x.status)}<br><span class="muted">${esc(x.progress||'')}</span></td><td>${x.status==='ready'?`${(x.metrics.val_acc*100).toFixed(0)}% validation accuracy · ${x.metrics.seconds} s on ${esc(x.metrics.gpu)}`:x.status==='failed'?`<span class="err">${esc(x.error)}</span>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">No fine-tuning jobs yet.</td></tr>';
+ if(j.some(x=>x.status==='ready'))loadModels();if(j.some(x=>x.status==='queued'||x.status==='running'))setTimeout(loadJobs,4000)}
+gpu();setInterval(gpu,30000);start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+.env
+data/
+torch_cache/
+model_repository/*
+!model_repository/.keep

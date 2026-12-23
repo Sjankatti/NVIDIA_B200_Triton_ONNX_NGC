@@ -1,0 +1,43 @@
+# B200 Inference and Fine-tuning Lab
+#   gateway : web pages + API (port 8080), no GPU
+#   triton  : Triton Inference Server on GPU ${TRITON_GPU} (explicit model control)
+#   trainer : fine-tuning worker on GPU ${TRAIN_GPU}
+services:
+  triton:
+    image: nvcr.io/nvidia/tritonserver:${TAG:-26.11}-py3
+    command: tritonserver --model-repository=/models --model-control-mode=explicit --load-model=* --strict-readiness=false
+    volumes: ["./model_repository:/models"]
+    shm_size: 2g
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, device_ids: ["${TRITON_GPU:-0}"], capabilities: [gpu] }]
+    restart: unless-stopped
+
+  trainer:
+    build: { context: ./trainer, args: { TAG: "${TAG:-26.11}" } }
+    environment:
+      DATA_DIR: /data
+      MODEL_REPO: /models
+      TRITON_HTTP: http://triton:8000
+      TRITON_GPU: "0"            # index of the GPU inside the Triton container
+    volumes: ["./data:/data", "./model_repository:/models", "./torch_cache:/root/.cache/torch"]
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, device_ids: ["${TRAIN_GPU:-1}"], capabilities: [gpu] }]
+    depends_on: [triton]
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    environment:
+      DATA_DIR: /data
+      MODEL_REPO: /models
+      TRITON_URL: triton:8000
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
+    volumes: ["./data:/data", "./model_repository:/models:ro"]
+    ports: ["${PORT:-8080}:8080"]
+    depends_on: [triton]
+    restart: unless-stopped
